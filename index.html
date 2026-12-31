@@ -73,13 +73,87 @@
     font: 500 19px/1 Alegreya, Georgia, serif; cursor: pointer;
   }
   .next:active { transform: scale(.98); }
-  [hidden] { display: none; }
+  [hidden] { display: none !important; }
+
+  /* Письмо из воды. .sea обрезает всё, что ниже поверхности */
+  .sea { position: fixed; left: 0; right: 0; top: 0; height: var(--water); overflow: hidden; pointer-events: none; }
+  .env {
+    position: absolute;
+    left: calc((100vw - var(--ew)) / 2); top: calc(var(--water) - 30px - var(--eh));
+    width: var(--ew); height: var(--eh);
+    transform: translateY(calc(var(--eh) + 60px));
+    transition: transform 2.8s cubic-bezier(.22,.7,.25,1);
+  }
+  .env.up { transform: none; }
+  .env.sink { transform: translateY(calc(var(--eh) + 60px)); transition: transform 1.7s cubic-bezier(.55,0,.75,.4); }
+  .env svg { position: absolute; left: 0; width: 100%; display: block; overflow: visible; }
+  .back { top: 0; height: 100%; z-index: 0; }
+  .pocket { top: 0; height: 100%; z-index: 3; }
+  .flap {
+    top: 0; height: 60%; z-index: 4;
+    transform-origin: 50% 0; transform: perspective(900px) rotateX(0deg);
+    transition: transform 1.6s cubic-bezier(.45,.05,.3,1), z-index 0s .72s;
+  }
+  .flap .outer { transition: fill 0s .72s; }
+  .flap .seal { transition: opacity 0s .72s; }
+  .open .flap { transform: perspective(900px) rotateX(180deg); z-index: 1; }
+  .open .flap .outer { fill: #a87786; }
+  .open .flap .seal { opacity: 0; }
+
+  .letter {
+    position: absolute; z-index: 2;
+    left: calc((var(--ew) - var(--lw) * var(--s)) / 2); top: 10px;
+    width: var(--lw); height: var(--ph);
+    transform-origin: 0 0; transform: scale(var(--s));
+    perspective: 1100px;
+    color: #1b2550;
+    transition: transform 1.5s cubic-bezier(.25,.75,.3,1);
+  }
+  .letter.peek { transform: translateY(calc(var(--ph) * var(--s) * -.56)) scale(var(--s)); }
+  .letter.peek.ready { animation: nudge 2.4s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(calc(var(--ph) * var(--s) * -.56 - 7px)) scale(var(--s)); } }
+  .letter.free {
+    position: fixed; z-index: 6;
+    left: calc((100vw - var(--lw)) / 2); top: var(--ltop);
+    transform: none; transition: transform 1.3s cubic-bezier(.3,.7,.25,1);
+  }
+  .half { position: absolute; left: 0; width: 100%; height: var(--ph); padding: 26px 26px 0; }
+  .top { top: 0; z-index: 2; border-radius: 6px 6px 0 0; background: linear-gradient(#fdf6ec 78%, #f1e4d5); }
+  .low {
+    top: calc(var(--ph) - .5px); z-index: 1; visibility: hidden;
+    border-radius: 0 0 6px 6px; background: linear-gradient(#f6eadc, #fdf6ec 22%);
+    transform-origin: 50% 0; transform: rotateX(-180deg);
+    transition: transform 1.5s cubic-bezier(.35,.1,.25,1);
+  }
+  .unfold .low { visibility: visible; transform: none; }
+  .letter h2 { font-size: 31px; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
+  .letter p { font-size: 20px; line-height: 1.38; }
+  .letter .low p:first-child { margin-top: 0; }
+  .tap {
+    position: fixed; z-index: 7; padding: 0; border: 0; background: none; cursor: pointer;
+    left: calc((100vw - var(--ew)) / 2); width: var(--ew);
+    top: calc(var(--water) - 30px - var(--eh) * 1.6); height: calc(var(--eh) * 1.6 + 60px);
+  }
+  .tap:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; border-radius: 12px; }
+  .ask {
+    position: fixed; left: 0; right: 0; top: calc(var(--water) + 20px);
+    text-align: center; font-size: 19px; line-height: 1; pointer-events: none;
+    transition: opacity .4s ease;
+  }
+  .ask.away { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .env, .env.sink, .flap, .letter, .letter.free, .low { transition: none; }
+    .letter.peek.ready { animation: none; }
+  }
 
   @media (max-height: 640px) {
     .words { top: calc(var(--horizon, 50vh) + 40px); }
     h1 { font-size: 27px; }
     p { font-size: 18px; margin-top: 8px; line-height: 1.36; }
     .next { margin-top: 12px; min-height: 44px; }
+    .half { padding: 20px 22px 0; }
+    .letter h2 { font-size: 27px; }
+    .letter p { font-size: 18px; }
   }
 </style>
 </head>
@@ -94,6 +168,27 @@
     <p id="left" class="left" hidden></p>
     <button class="next" id="next" type="button" hidden>Открыть пожелание</button>
   </section>
+
+  <div id="mail" hidden>
+    <div class="sea"><div class="env" id="env">
+      <svg class="back" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="224" rx="7" fill="#82596f"/></svg>
+      <article class="letter" id="letter" tabindex="-1">
+        <div class="half top"><h2>С Новым годом!</h2><p>Будь собой и никогда не сдавайся. Пусть сбудется всё, о чём ты мечтаешь.</p></div>
+        <div class="half low"><p>Живи счастливо и спокойно, береги себя.</p><p>Даня</p></div>
+      </article>
+      <svg class="pocket" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true">
+        <clipPath id="round"><path d="M0 0H340V217Q340 224 333 224H7Q0 224 0 217Z"/></clipPath><g clip-path="url(#round)">
+        <path fill="#c98f95" d="M0 4 178 124 0 230Z"/><path fill="#c98f95" d="M340 4 162 124 340 230Z"/>
+        <path fill="#dba9a6" d="M-4 227 158 108Q170 100 182 108L344 227Z"/></g>
+      </svg>
+      <svg class="flap" viewBox="0 0 340 134" preserveAspectRatio="none" aria-hidden="true">
+        <path class="outer" fill="#e9bfb5" d="M7 0H333Q340 0 337 6L184 127Q170 138 156 127L3 6Q0 0 7 0Z"/>
+        <path class="seal" fill="#fff0cf" d="M170 66 175 93 202 98 175 103 170 130 165 103 138 98 165 93Z"/>
+      </svg>
+    </div></div>
+    <div class="ask away" id="ask" aria-hidden="true">нажми на письмо</div>
+    <button class="tap" id="tap" type="button" aria-label="Развернуть письмо" hidden></button>
+  </div>
 </main>
 
 <script>
@@ -106,7 +201,6 @@ const THANKS = [
   ['За терпение', 'Со мной не всегда было просто. Спасибо, что старалась меня понять.'],
   ['За то, чему научила', 'Рядом с тобой я узнал, что умею любить. Это останется со мной.']
 ];
-const WISH = ['С Новым годом!', 'Будь собой и никогда не сдавайся. Пусть сбудется всё, о чём ты мечтаешь. Живи счастливо и спокойно, береги себя.\nДаня'];
 
 // Большая Медведица: реальные положения семи звёзд, x и y от 0 до 1
 const DIPPER = [[0,1],[.139,.55],[.32,.465],[.554,.38],[.684,.647],[1,.43],[.991,0]];
@@ -117,7 +211,7 @@ const canvas = $('sky'), ctx = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lit = Array(7).fill(0);      // яркость каждой звезды, 0..1
 const on = Array(7).fill(false);
-let W, H, horizon, pts = [], dust = [], snow = [], lamps = [];
+let W, H, horizon, water, envW, pts = [], dust = [], snow = [], lamps = [];
 let night = 0, join = 0, last = 0;
 let guide = 4, guideFrom = 0;       // звезда, которая зовёт нажать, и с какого момента
 
@@ -144,6 +238,7 @@ function say([title, text], { next = false, left = 0 } = {}) {
   }, calm ? 0 : 280);
 }
 function open(i) {
+  putAway();
   on[i] = true;
   buttons[i].setAttribute('aria-label', THANKS[i][0]);
   $('call').classList.add('away');
@@ -153,7 +248,67 @@ function open(i) {
   say(THANKS[i], { next: !left, left });
   if (calm) requestAnimationFrame(draw);
 }
-$('next').onclick = () => say(WISH);
+
+const wait = ms => new Promise(ok => setTimeout(ok, calm ? 0 : ms));
+let mail = 0, mailAt = -1;     // номер показа письма и время, когда оно пошло из воды
+
+async function raise() {
+  const me = ++mail;
+  $('words').classList.add('away');
+  await wait(300);
+  if (me !== mail) return;
+  $('words').hidden = true;
+  $('mail').hidden = false;
+  $('env').offsetWidth;                       // чтобы анимация началась с нижней точки
+  mailAt = performance.now();
+  if (calm) draw();
+  $('env').classList.add('up');
+  await wait(2900); if (me !== mail) return;
+  $('env').classList.add('open');
+  await wait(1350); if (me !== mail) return;
+  $('letter').classList.add('peek');
+  await wait(1500); if (me !== mail) return;
+  $('letter').classList.add('ready');
+  $('ask').classList.remove('away');
+  $('tap').hidden = false;
+}
+async function unfold() {
+  const me = mail, letter = $('letter');
+  $('tap').hidden = true;
+  $('ask').classList.add('away');
+  // сначала вынуть письмо из конверта целиком
+  letter.classList.remove('ready');
+  letter.style.transition = 'transform .75s cubic-bezier(.35,0,.3,1)';
+  letter.style.transform = 'translateY(calc(var(--ph) * var(--s) * -1 - 14px)) scale(var(--s))';
+  await wait(760); if (me !== mail) return;
+  // потом перенести поверх воды с того же места и развернуть
+  const from = letter.getBoundingClientRect();
+  $('mail').append(letter);
+  letter.className = 'letter free';
+  letter.style.transition = 'none'; letter.style.transform = 'none';
+  const to = letter.getBoundingClientRect();
+  letter.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
+  letter.offsetWidth;
+  letter.style.transition = ''; letter.style.transform = '';
+  $('env').classList.add('sink');
+  mailAt = performance.now();
+  await wait(700); if (me !== mail) return;
+  letter.classList.add('unfold');
+  letter.focus({ preventScroll: true });
+}
+function putAway() {
+  if ($('mail').hidden && !$('words').hidden) { mail++; return; }
+  mail++; mailAt = -1;
+  const letter = $('letter');
+  letter.className = 'letter'; letter.style.cssText = '';
+  $('env').className = 'env';
+  $('env').insertBefore(letter, $('env').querySelector('.pocket'));
+  $('ask').classList.add('away');
+  $('tap').hidden = true; $('mail').hidden = true;
+  $('words').hidden = false;
+}
+$('next').onclick = raise;
+$('tap').onclick = unfold;
 
 // одинаковая "случайность" при каждом открытии
 function random(seed) {
@@ -171,6 +326,17 @@ function layout() {
   const x0 = (W - w) / 2, y0 = Math.max(44, (horizon - h) * .42);
   pts = DIPPER.map(([x, y]) => [x0 + x * w, y0 + y * h]);
   buttons.forEach((b, i) => { b.style.left = pts[i][0] + 'px'; b.style.top = pts[i][1] + 'px'; });
+
+  // размеры конверта и письма
+  water = Math.round(H * .85);
+  envW = Math.min(W - 72, 340);
+  const lw = Math.min(W - 48, 400), ph = H <= 640 ? 156 : 176;
+  const size = {
+    water: water + 'px', ew: envW + 'px', eh: Math.round(envW * .66) + 'px',
+    lw: lw + 'px', ph: ph + 'px', s: (envW - 26) / lw,
+    ltop: Math.round(H - 2 * ph - Math.max(26, (H - horizon - 2 * ph) / 2)) + 'px'
+  };
+  for (const k in size) document.documentElement.style.setProperty('--' + k, size[k]);
 
   $('call').style.left = pts[4][0] + 'px'; $('call').style.top = pts[4][1] + 'px';
 
@@ -284,6 +450,30 @@ function draw(now = 0) {
     }
     ctx.globalAlpha = 1;
   });
+
+  // круги на воде и капли под письмом
+  if (mailAt >= 0) {
+    const age = calm ? 2 : (now - mailAt) / 1000, x = W / 2;
+    const power = Math.min(1, age * 2) * Math.max($('env').classList.contains('sink') ? 0 : .4, 1 - Math.max(0, age - 2) / 3);
+    const shine = ctx.createRadialGradient(x, 0, 0, x, 0, envW * .62);
+    shine.addColorStop(0, `rgba(233,191,181,${.34 * power})`); shine.addColorStop(1, 'rgba(233,191,181,0)');
+    ctx.save(); ctx.translate(0, water + 4); ctx.scale(1, .13);
+    ctx.fillStyle = shine; ctx.fillRect(x - envW, -envW, envW * 2, envW * 2); ctx.restore();
+    for (let k = 0; k < 4; k++) {
+      const t = calm ? k / 4 : (age / 3.2 + k / 4) % 1, rx = envW * (.3 + .42 * t);
+      ctx.strokeStyle = `rgba(255,236,214,${.6 * power * Math.sin(t * Math.PI)})`; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.ellipse(x, water + 4, rx, rx * .11, 0, 0, 7); ctx.stroke();
+    }
+    if (!calm && age > 1.2 && age < 5 && !$('env').classList.contains('sink')) {
+      ctx.fillStyle = '#e8e4f4';
+      for (let k = 0; k < 12; k++) {
+        const t = (age * 1.7 + k * .37) % 1;
+        ctx.globalAlpha = .8 * Math.min(1, (5 - age) / 2);
+        ctx.beginPath(); ctx.ellipse(x + envW * (((k * 5) % 12) / 12 - .46), water - 30 + 32 * t * t, 1.2, 2.4, 0, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
 
   // снег
   if (!calm) {
