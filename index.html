@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#17244f">
+<title>С Новым годом</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23f7d9a8' d='M16 2l3 11 11 3-11 3-3 11-3-11L2 16l11-3z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #17244f;
+    --paper: #f6ecdf;
+    --soft: #c9cbe2;
+    --lamp: #f7d9a8;
+    --side: max(24px, calc((100vw - 620px) / 2));
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--night);
+    color: var(--paper);
+    font-family: Alegreya, Georgia, serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .star {
+    position: fixed;
+    width: 48px; height: 48px;
+    margin: -24px 0 0 -24px;
+    padding: 0; border: 0; border-radius: 50%;
+    background: none; cursor: pointer;
+  }
+  .star:focus-visible, .next:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+
+  .call {
+    position: fixed; pointer-events: none;
+    transform: translate(-50%, 26px);
+    color: var(--paper); font-size: 19px; line-height: 1; white-space: nowrap;
+    transition: opacity .3s ease;
+  }
+  .call.away { opacity: 0; }
+
+  .words {
+    position: fixed;
+    left: var(--side); right: var(--side);
+    top: calc(var(--horizon, 50vh) + 76px);
+    transition: opacity .28s ease;
+  }
+  .words.away { opacity: 0; }
+  h1 {
+    font-size: clamp(30px, 8.4vw, 44px);
+    font-weight: 500; line-height: 1.12;
+    letter-spacing: -.01em; text-wrap: balance;
+  }
+  p {
+    margin-top: 12px;
+    font-size: clamp(19px, 5.3vw, 23px);
+    line-height: 1.42; max-width: 34em; text-wrap: pretty; white-space: pre-line;
+  }
+  p.hint, p.left { color: var(--soft); }
+  p.left { font-size: 18px; }
+  .next {
+    margin-top: 20px; min-height: 48px; padding: 0 24px;
+    border: 0; border-radius: 24px;
+    background: var(--lamp); color: #1b2550;
+    font: 500 19px/1 Alegreya, Georgia, serif; cursor: pointer;
+  }
+  .next:active { transform: scale(.98); }
+  [hidden] { display: none; }
+
+  @media (max-height: 640px) {
+    .words { top: calc(var(--horizon, 50vh) + 40px); }
+    h1 { font-size: 27px; }
+    p { font-size: 18px; margin-top: 8px; line-height: 1.36; }
+    .next { margin-top: 12px; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <div id="stars"></div>
+  <div class="call" id="call" aria-hidden="true">нажми на меня</div>
+  <section class="words" id="words" aria-live="polite">
+    <h1 id="title">Спасибо тебе за эти почти два года</h1>
+    <p id="text" class="hint">Нажми на звезду, она загорится и кое-что тебе скажет.</p>
+    <p id="left" class="left" hidden></p>
+    <button class="next" id="next" type="button" hidden>Открыть пожелание</button>
+  </section>
+</main>
+
+<script>
+const THANKS = [
+  ['За поддержку', 'Ты желала мне хорошей тренировки и переживала, как всё прошло. Мне это много давало.'],
+  ['За звонки', 'По утрам ты звонила, чтобы я не проспал. Тогда я ценил это меньше, чем стоило.'],
+  ['За веру в меня', 'Ты говорила: «У тебя всё получится». Я это запомнил.'],
+  ['За заботу', 'Ты чаще показывала её делами, а не словами. Я это видел.'],
+  ['За обычные дни', 'За кружочки о том, как прошёл твой день, за Формулу и за наши шутки.'],
+  ['За терпение', 'Со мной не всегда было просто. Спасибо, что старалась меня понять.'],
+  ['За то, чему научила', 'Рядом с тобой я узнал, что умею любить. Это останется со мной.']
+];
+const WISH = ['С Новым годом!', 'Будь собой и никогда не сдавайся. Пусть сбудется всё, о чём ты мечтаешь. Живи счастливо и спокойно, береги себя.\nДаня'];
+
+// Большая Медведица: реальные положения семи звёзд, x и y от 0 до 1
+const DIPPER = [[0,1],[.139,.55],[.32,.465],[.554,.38],[.684,.647],[1,.43],[.991,0]];
+const LINES = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]];
+
+const $ = id => document.getElementById(id);
+const canvas = $('sky'), ctx = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lit = Array(7).fill(0);      // яркость каждой звезды, 0..1
+const on = Array(7).fill(false);
+let W, H, horizon, pts = [], dust = [], snow = [], lamps = [];
+let night = 0, join = 0, last = 0;
+let guide = 4, guideFrom = 0;       // звезда, которая зовёт нажать, и с какого момента
+
+const buttons = THANKS.map(([name], i) => {
+  const b = document.createElement('button');
+  b.className = 'star'; b.type = 'button';
+  b.setAttribute('aria-label', `Звезда ${i + 1} из 7`);
+  b.onclick = () => open(i);
+  $('stars').append(b);
+  return b;
+});
+
+function say([title, text], { next = false, left = 0 } = {}) {
+  const box = $('words');
+  box.classList.add('away');
+  setTimeout(() => {
+    $('title').textContent = title;
+    $('text').textContent = text;
+    $('text').className = '';
+    $('next').hidden = !next;
+    $('left').hidden = !left;
+    $('left').textContent = `Осталось звёзд: ${left}`;
+    box.classList.remove('away');
+  }, calm ? 0 : 280);
+}
+function open(i) {
+  on[i] = true;
+  buttons[i].setAttribute('aria-label', THANKS[i][0]);
+  $('call').classList.add('away');
+  guide = [3, 2, 1, 0, 5, 6, 4].find(k => !on[k]) ?? -1;
+  guideFrom = performance.now() + 2200;   // сначала дать прочитать
+  const left = on.filter(v => !v).length;
+  say(THANKS[i], { next: !left, left });
+  if (calm) requestAnimationFrame(draw);
+}
+$('next').onclick = () => say(WISH);
+
+// одинаковая "случайность" при каждом открытии
+function random(seed) {
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+}
+function layout() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  horizon = Math.round(H * .5);
+  document.documentElement.style.setProperty('--horizon', horizon + 'px');
+
+  const w = Math.min(W - 84, 560, (horizon - 130) * 1.85), h = w / 1.85;
+  const x0 = (W - w) / 2, y0 = Math.max(44, (horizon - h) * .42);
+  pts = DIPPER.map(([x, y]) => [x0 + x * w, y0 + y * h]);
+  buttons.forEach((b, i) => { b.style.left = pts[i][0] + 'px'; b.style.top = pts[i][1] + 'px'; });
+
+  $('call').style.left = pts[4][0] + 'px'; $('call').style.top = pts[4][1] + 'px';
+
+  const r = random(1709);
+  dust = Array.from({ length: Math.round(W * horizon / 3800) }, () => [r() * W, r() * horizon * .86, .4 + r() * .7, r()]);
+  snow = Array.from({ length: Math.min(70, Math.round(W / 9)) }, () => [r() * W, r() * H, .7 + r() * 1.3, r() * 6.28]);
+  lamps = Array.from({ length: Math.round(W / 26) }, () => [r() * W, 2 + r() * 7, .35 + r() * .6]);
+}
+
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
+
+function draw(now = 0) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  const count = on.filter(Boolean).length;
+  const step = (v, to, speed) => calm ? to : v + (to - v) * Math.min(1, dt * speed);
+  on.forEach((v, i) => lit[i] = step(lit[i], v ? 1 : 0, 3));
+  night = step(night, count / 7, 1.2);
+  if (count === 7) join = calm ? 1 : Math.min(1, join + dt / 2.6);
+
+  // небо: из сумерек в ночь
+  let g = ctx.createLinearGradient(0, 0, 0, horizon);
+  g.addColorStop(0, mix([32, 48, 98], [14, 23, 56], night));
+  g.addColorStop(.55, mix([82, 88, 145], [31, 45, 95], night));
+  g.addColorStop(.86, mix([199, 139, 143], [82, 80, 130], night));
+  g.addColorStop(1, mix([243, 196, 152], [176, 128, 134], night));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
+
+  // река
+  g = ctx.createLinearGradient(0, horizon, 0, H);
+  g.addColorStop(0, mix([139, 104, 125], [68, 66, 110], night));
+  g.addColorStop(.17, mix([50, 60, 108], [31, 43, 88], night));
+  g.addColorStop(.42, mix([27, 40, 84], [19, 30, 68], night));
+  g.addColorStop(1, mix([19, 30, 68], [12, 20, 48], night));
+  ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon);
+
+  // мелкие звёзды
+  ctx.fillStyle = '#fff';
+  for (const [x, y, s, k] of dust) {
+    ctx.globalAlpha = (.12 + .5 * night) * (.45 + .55 * k) * (1 - y / horizon * .7);
+    ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // дальний берег и мост
+  const shore = mix([50, 52, 96], [22, 30, 66], night);
+  ctx.fillStyle = shore;
+  ctx.beginPath(); ctx.moveTo(0, horizon + 1);
+  for (let x = 0; x <= W + 8; x += 8)
+    ctx.lineTo(x, horizon - 6 - 4 * Math.sin(x / 71) - 3 * Math.sin(x / 23 + 1));
+  ctx.lineTo(W + 8, horizon + 1); ctx.fill();
+  const span = 46, deck = horizon - 21;
+  ctx.fillRect(0, deck, W, 3.5);
+  ctx.strokeStyle = shore; ctx.lineWidth = 2.4;
+  for (let x = -14; x < W + span; x += span) {
+    ctx.fillRect(x - 2, deck, 4, 21);
+    ctx.beginPath(); ctx.ellipse(x + span / 2, horizon, span / 2 - 1, 17, 0, Math.PI, 0); ctx.stroke();
+  }
+  for (const [x, up, a] of lamps) {
+    ctx.fillStyle = '#ffd89a';
+    ctx.globalAlpha = a * (.5 + .5 * night);
+    ctx.fillRect(x, horizon - up, 1.6, 1.6);
+    ctx.globalAlpha *= .3;
+    ctx.fillRect(x, horizon + 3, 1.6, 9 + up * 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // линии созвездия
+  ctx.strokeStyle = 'rgba(247,217,168,.62)'; ctx.lineWidth = 1.3;
+  LINES.forEach(([a, b], i) => {
+    const t = Math.max(0, Math.min(1, join * LINES.length - i));
+    if (!t) return;
+    const [ax, ay] = pts[a], [bx, by] = pts[b];
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + (bx - ax) * t, ay + (by - ay) * t); ctx.stroke();
+  });
+
+  // круги вокруг звезды, которая зовёт
+  if (guide >= 0 && (calm || now > guideFrom)) {
+    const [x, y] = pts[guide];
+    for (const shift of calm ? [.45] : [0, .5]) {
+      const t = calm ? shift : ((now - guideFrom) / 2200 + shift) % 1;
+      ctx.strokeStyle = `rgba(255,226,178,${.85 * (1 - t)})`; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(x, y, 8 + 20 * t, 0, 7); ctx.stroke();
+    }
+  }
+
+  // семь звёзд и их отражения
+  pts.forEach(([x, y], i) => {
+    const L = lit[i], beat = calm ? .5 : .5 + .5 * Math.sin(now / 900 + i * .9);
+    const glow = 9 + 5 * beat * (1 - L) + 19 * L;
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, glow);
+    halo.addColorStop(0, `rgba(255,226,178,${.42 + .38 * L})`);
+    halo.addColorStop(1, 'rgba(255,226,178,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, glow, 0, 7); ctx.fill();
+
+    const R = 4.6 + 7.4 * L, r = 1.5 + .7 * L;
+    ctx.fillStyle = L > .5 ? '#fff3dc' : '#ffffff';
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const q = k * Math.PI / 4 - Math.PI / 2, d = k % 2 ? r : R;
+      ctx.lineTo(x + Math.cos(q) * d, y + Math.sin(q) * d);
+    }
+    ctx.fill();
+
+    const rows = H <= 640 ? 5 : 11;
+    if (L > .01) for (let k = 0; k < rows; k++) {
+      const wave = calm ? 0 : Math.sin(now / 700 + k * 1.1 + i) * (1 + k * .22);
+      const len = (9 - Math.abs(k - 3) * .8) * L;
+      ctx.globalAlpha = .62 * L * (1 - k / rows);
+      ctx.fillStyle = '#ffe2b2';
+      ctx.fillRect(x - len / 2 + wave, horizon + 7 + k * 5, len, 1.6);
+    }
+    ctx.globalAlpha = 1;
+  });
+
+  // снег
+  if (!calm) {
+    ctx.fillStyle = '#fff';
+    for (const f of snow) {
+      f[1] += dt * (9 + f[2] * 9); f[3] += dt * .6;
+      if (f[1] > H) f[1] = -4;
+      ctx.globalAlpha = .34;
+      ctx.beginPath(); ctx.arc(f[0] + Math.sin(f[3]) * 9, f[1], f[2], 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+}
+addEventListener('resize', () => { layout(); if (calm) draw(); });
+layout();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
