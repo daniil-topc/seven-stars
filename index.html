@@ -86,8 +86,8 @@
   }
   .env.up { transform: none; }
   .env.back-up { transition-duration: 1.9s; }
-  .env.sink { transform: translateY(calc(var(--eh) + 60px)); transition: transform 1.7s cubic-bezier(.55,0,.75,.4); }
-  .env svg { position: absolute; left: 0; width: 100%; display: block; overflow: visible; }
+  .env.sink { transform: translateY(calc(var(--eh) + 60px)); transition: transform 2.3s cubic-bezier(.5,.05,.72,.75); }
+  .env > svg { position: absolute; left: 0; width: 100%; display: block; overflow: visible; }
   .back { top: 0; height: 100%; z-index: 0; }
   .pocket { top: 0; height: 100%; z-index: 3; }
   .flap {
@@ -95,11 +95,11 @@
     transform-origin: 50% 0; transform: perspective(900px) rotateX(0deg);
     transition: transform 1.6s cubic-bezier(.45,.05,.3,1), z-index 0s .72s;
   }
-  .flap .outer { transition: fill 0s .72s; }
-  .flap .seal { transition: opacity 0s .72s; }
+  .flap .outer, .flap .inner { transition: opacity 0s .72s; }
+  .flap .inner { opacity: 0; }
   .open .flap { transform: perspective(900px) rotateX(180deg); z-index: 1; }
-  .open .flap .outer { fill: #a87786; }
-  .open .flap .seal { opacity: 0; }
+  .open .flap .outer { opacity: 0; }
+  .open .flap .inner { opacity: 1; }
 
   .letter {
     position: absolute; z-index: 2;
@@ -133,6 +133,7 @@
     font: 500 17px/1 Alegreya, Georgia, serif; cursor: pointer;
   }
   .shut:active { transform: scale(.98); }
+  .mark { position: absolute; top: 24px; right: 20px; width: 56px; }
   .letter h2 { font-size: 31px; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
   .letter p { font-size: 20px; line-height: 1.38; }
   .letter .low p:first-child { margin-top: 0; }
@@ -161,6 +162,7 @@
     .next { margin-top: 12px; min-height: 44px; }
     .half { padding: 20px 22px 0; }
     .letter h2 { font-size: 27px; }
+    .mark { width: 42px; top: 20px; right: 16px; }
     .letter p { font-size: 18px; }
   }
 </style>
@@ -179,19 +181,32 @@
 
   <div id="mail" hidden>
     <div class="sea"><div class="env" id="env">
-      <svg class="back" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="224" rx="7" fill="#82596f"/></svg>
+      <svg class="back" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true"><defs>
+          <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#6b4763"/><stop offset="1" stop-color="#8d6277"/></linearGradient>
+          <linearGradient id="sideL"><stop stop-color="#d3999d"/><stop offset="1" stop-color="#bb7f89"/></linearGradient>
+          <linearGradient id="sideR" x1="1" x2="0"><stop stop-color="#cd9298"/><stop offset="1" stop-color="#b67a86"/></linearGradient>
+          <linearGradient id="base" x2="0" y2="1"><stop stop-color="#e6bab3"/><stop offset="1" stop-color="#d29b9d"/></linearGradient>
+          <linearGradient id="lid" x2="0" y2="1"><stop stop-color="#e3b2ab"/><stop offset="1" stop-color="#f1cdc0"/></linearGradient>
+          <linearGradient id="lining" x2="0" y2="1"><stop stop-color="#8d6277"/><stop offset="1" stop-color="#b98490"/></linearGradient>
+          <radialGradient id="shine"><stop stop-color="#fff0cf" stop-opacity=".75"/><stop offset="1" stop-color="#fff0cf" stop-opacity="0"/></radialGradient>
+        </defs><rect width="340" height="224" rx="7" fill="url(#deep)"/></svg>
       <article class="letter" id="letter" tabindex="-1">
-        <div class="half top"><h2>С Новым годом!</h2><p>Будь собой и никогда не сдавайся. Пусть сбудется всё, о чём ты мечтаешь.</p></div>
+        <div class="half top"><svg class="mark" viewBox="-4 -4 68 40" aria-hidden="true"><path fill="none" stroke="#cf9f6a" stroke-width="1.1" d="M0 32 8.3 17.6 19.2 14.9 33.2 12.2 41 20.7 60 13.8 59.5 0 33.2 12.2"/><g fill="#c98a4b"><circle cy="32" r="2.2"/><circle cx="8.3" cy="17.6" r="2.2"/><circle cx="19.2" cy="14.9" r="2.2"/><circle cx="33.2" cy="12.2" r="2.2"/><circle cx="41" cy="20.7" r="2.2"/><circle cx="60" cy="13.8" r="2.2"/><circle cx="59.5" r="2.2"/></g></svg><h2>С Новым годом!</h2><p>Будь собой и никогда не сдавайся. Пусть сбудется всё, о чём ты мечтаешь.</p></div>
         <div class="half low"><p>Живи счастливо и спокойно, береги себя.</p><p>Даня</p><button class="shut" id="shut" type="button">Закрыть</button></div>
       </article>
       <svg class="pocket" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true">
         <clipPath id="round"><path d="M0 0H340V217Q340 224 333 224H7Q0 224 0 217Z"/></clipPath><g clip-path="url(#round)">
-        <path fill="#c98f95" d="M0 4 178 124 0 230Z"/><path fill="#c98f95" d="M340 4 162 124 340 230Z"/>
-        <path fill="#dba9a6" d="M-4 227 158 108Q170 100 182 108L344 227Z"/></g>
+        <path fill="url(#sideL)" d="M0 4 178 124 0 230Z"/><path fill="url(#sideR)" d="M340 4 162 124 340 230Z"/>
+        <path fill="#5b3350" opacity=".2" d="M-4 222 158 103Q170 95 182 103L344 222Z"/><path fill="url(#base)" d="M-4 227 158 108Q170 100 182 108L344 227Z"/></g>
       </svg>
       <svg class="flap" viewBox="0 0 340 134" preserveAspectRatio="none" aria-hidden="true">
-        <path class="outer" fill="#e9bfb5" d="M7 0H333Q340 0 337 6L184 127Q170 138 156 127L3 6Q0 0 7 0Z"/>
-        <path class="seal" fill="#fff0cf" d="M170 66 175 93 202 98 175 103 170 130 165 103 138 98 165 93Z"/>
+        <g class="outer">
+          <path fill="#5b3350" opacity=".22" transform="translate(0 5)" d="M7 0H333Q340 0 337 6L184 127Q170 138 156 127L3 6Q0 0 7 0Z"/>
+          <path fill="url(#lid)" d="M7 0H333Q340 0 337 6L184 127Q170 138 156 127L3 6Q0 0 7 0Z"/>
+          <circle cx="170" cy="98" r="38" fill="url(#shine)"/>
+          <path fill="#fff3d8" d="M170 66 175 93 202 98 175 103 170 130 165 103 138 98 165 93Z"/>
+        </g>
+        <path class="inner" fill="url(#lining)" d="M7 0H333Q340 0 337 6L184 127Q170 138 156 127L3 6Q0 0 7 0Z"/>
       </svg>
     </div></div>
     <div class="ask away" id="ask" aria-hidden="true">нажми на письмо</div>
@@ -220,6 +235,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lit = Array(7).fill(0);      // яркость каждой звезды, 0..1
 const on = Array(7).fill(false);
 let W, H, horizon, water, envW, pts = [], dust = [], snow = [], lamps = [];
+let waves = [], drops = [], nextWave = 0, wet = 0, under = false;
+let sparks = [], glints = [], comet = null, nextComet = 0;
 let night = 0, join = 0, last = 0;
 let guide = 4, guideFrom = 0;       // звезда, которая зовёт нажать, и с какого момента
 
@@ -247,6 +264,10 @@ function say([title, text], { next = false, left = 0 } = {}) {
 }
 function open(i) {
   putAway();
+  if (!on[i] && !calm) for (let k = 0; k < 14; k++) {
+    const q = k / 14 * 6.283 + Math.random() * .3, v = 22 + Math.random() * 46;
+    sparks.push({ x: pts[i][0], y: pts[i][1], vx: Math.cos(q) * v, vy: Math.sin(q) * v, t: 0 });
+  }
   on[i] = true;
   buttons[i].setAttribute('aria-label', THANKS[i][0]);
   $('call').classList.add('away');
@@ -258,7 +279,7 @@ function open(i) {
 }
 
 const wait = ms => new Promise(ok => setTimeout(ok, calm ? 0 : ms));
-let mail = 0, mailAt = -1;     // номер показа письма и время, когда оно пошло из воды
+let mail = 0;     // номер показа письма, чтобы старая анимация не мешала новой
 
 const LIFTED = 'translateY(calc(var(--ph) * var(--s) * -1 - 14px)) scale(var(--s))';   // письмо над конвертом
 
@@ -270,7 +291,6 @@ async function raise() {
   $('words').hidden = true;
   $('mail').hidden = false;
   $('env').offsetWidth;                       // чтобы анимация началась с нижней точки
-  mailAt = performance.now();
   if (calm) draw();
   $('env').classList.add('up');
   await wait(2900); if (me !== mail) return;
@@ -301,7 +321,6 @@ async function unfold() {
   letter.offsetWidth;
   letter.style.transition = ''; letter.style.transform = '';
   $('env').classList.add('sink');
-  mailAt = performance.now();
   await wait(700); if (me !== mail) return;
   letter.classList.add('unfold');
   letter.focus({ preventScroll: true });
@@ -312,7 +331,6 @@ async function fold() {
   const glide = v => letter.style.transition = calm ? 'none' : `transform ${v}`;
   letter.classList.remove('unfold');
   env.className = 'env up open back-up';
-  mailAt = performance.now();
   await wait(1900); if (me !== mail) return;
 
   const home = env.getBoundingClientRect(), now = letter.getBoundingClientRect();
@@ -331,7 +349,7 @@ async function fold() {
   env.classList.remove('open');
   await wait(1450); if (me !== mail) return;
   env.className = 'env sink';
-  await wait(1700); if (me !== mail) return;
+  await wait(2900); if (me !== mail) return;
   putAway();
   $('words').offsetWidth;
   $('words').classList.remove('away');
@@ -339,7 +357,7 @@ async function fold() {
 }
 function putAway() {
   if ($('mail').hidden && !$('words').hidden) { mail++; return; }
-  mail++; mailAt = -1;
+  mail++;
   const letter = $('letter');
   letter.className = 'letter'; letter.style.cssText = '';
   $('env').className = 'env';
@@ -385,6 +403,10 @@ function layout() {
   const r = random(1709);
   dust = Array.from({ length: Math.round(W * horizon / 3800) }, () => [r() * W, r() * horizon * .86, .4 + r() * .7, r()]);
   snow = Array.from({ length: Math.min(70, Math.round(W / 9)) }, () => [r() * W, r() * H, .7 + r() * 1.3, r() * 6.28]);
+  glints = Array.from({ length: Math.round(W * (H - horizon) / 3600) }, () => {
+    const d = r() ** 1.5;
+    return [r() * W, horizon + 6 + d * (H - horizon - 8), 5 + d * 26 * (.4 + r()), r() * 6.28, .5 + r()];
+  });
   lamps = Array.from({ length: Math.round(W / 26) }, () => [r() * W, 2 + r() * 7, .35 + r() * .6]);
 }
 
@@ -414,10 +436,28 @@ function draw(now = 0) {
   g.addColorStop(1, mix([19, 30, 68], [12, 20, 48], night));
   ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon);
 
+  // блики на реке
+  for (const [x, y, len, k, v] of glints) {
+    const a = calm ? .5 : .5 + .5 * Math.sin(now / 1100 * v + k);
+    const near = 1 - (y - horizon) / (H - horizon);
+    ctx.fillStyle = `rgba(${near > .8 ? '255,214,184' : '178,190,236'},${(.05 + .17 * near) * a})`;
+    ctx.fillRect(x - len / 2 + (calm ? 0 : Math.sin(now / 1700 + k) * 5), y, len, 1.2);
+  }
+
+  // мягкая полоса Млечного Пути
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, horizon); ctx.clip();
+  ctx.translate(W * .56, horizon * .36); ctx.rotate(-.62); ctx.scale(1, .2);
+  const reach = Math.hypot(W, horizon) * .62;
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
+  g.addColorStop(0, `rgba(196,190,240,${.03 + .17 * night})`); g.addColorStop(1, 'rgba(196,190,240,0)');
+  ctx.fillStyle = g; ctx.fillRect(-reach, -reach, reach * 2, reach * 2);
+  ctx.restore();
+
   // мелкие звёзды
   ctx.fillStyle = '#fff';
   for (const [x, y, s, k] of dust) {
-    ctx.globalAlpha = (.12 + .5 * night) * (.45 + .55 * k) * (1 - y / horizon * .7);
+    ctx.globalAlpha = (.12 + .5 * night) * (.45 + .55 * k) * (1 - y / horizon * .7) * (calm ? 1 : .72 + .28 * Math.sin(now / 600 + k * 40));
     ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -464,6 +504,31 @@ function draw(now = 0) {
     }
   }
 
+  // искры от зажжённой звезды
+  sparks = sparks.filter(p => (p.t += dt / 1.1) < 1);
+  for (const p of sparks) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 1.6 * dt;
+    ctx.fillStyle = `rgba(255,232,190,${(1 - p.t) * .95})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 1.7 * (1 - p.t) + .3, 0, 7); ctx.fill();
+  }
+
+  // падающая звезда: когда созвездие сложилось, потом изредка
+  if (!calm && join >= 1) {
+    if (!nextComet) nextComet = now + 500;
+    if (now > nextComet) {
+      comet = { x: W * (.1 + Math.random() * .35), y: horizon * (.04 + Math.random() * .16), t: 0 };
+      nextComet = now + 11000 + Math.random() * 9000;
+    }
+    if (comet && (comet.t += dt / 1.1) < 1) {
+      const far = Math.min(W * .62, 420), e = 1 - (1 - comet.t) ** 2;
+      const x = comet.x + far * e, y = comet.y + far * .34 * e, tail = 95 * Math.sin(comet.t * Math.PI);
+      const streak = ctx.createLinearGradient(x, y, x - tail, y - tail * .34);
+      streak.addColorStop(0, `rgba(255,246,226,${Math.sin(comet.t * Math.PI)})`); streak.addColorStop(1, 'rgba(255,246,226,0)');
+      ctx.strokeStyle = streak; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - tail, y - tail * .34); ctx.stroke();
+    }
+  }
+
   // семь звёзд и их отражения
   pts.forEach(([x, y], i) => {
     const L = lit[i], beat = calm ? .5 : .5 + .5 * Math.sin(now / 900 + i * .9);
@@ -493,29 +558,7 @@ function draw(now = 0) {
     ctx.globalAlpha = 1;
   });
 
-  // круги на воде и капли под письмом
-  if (mailAt >= 0) {
-    const age = calm ? 2 : (now - mailAt) / 1000, x = W / 2;
-    const power = Math.min(1, age * 2) * Math.max($('env').classList.contains('sink') ? 0 : .4, 1 - Math.max(0, age - 2) / 3);
-    const shine = ctx.createRadialGradient(x, 0, 0, x, 0, envW * .62);
-    shine.addColorStop(0, `rgba(233,191,181,${.34 * power})`); shine.addColorStop(1, 'rgba(233,191,181,0)');
-    ctx.save(); ctx.translate(0, water + 4); ctx.scale(1, .13);
-    ctx.fillStyle = shine; ctx.fillRect(x - envW, -envW, envW * 2, envW * 2); ctx.restore();
-    for (let k = 0; k < 4; k++) {
-      const t = calm ? k / 4 : (age / 3.2 + k / 4) % 1, rx = envW * (.3 + .42 * t);
-      ctx.strokeStyle = `rgba(255,236,214,${.6 * power * Math.sin(t * Math.PI)})`; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.ellipse(x, water + 4, rx, rx * .11, 0, 0, 7); ctx.stroke();
-    }
-    if (!calm && age > 1.2 && age < 5 && !$('env').classList.contains('sink')) {
-      ctx.fillStyle = '#e8e4f4';
-      for (let k = 0; k < 12; k++) {
-        const t = (age * 1.7 + k * .37) % 1;
-        ctx.globalAlpha = .8 * Math.min(1, (5 - age) / 2);
-        ctx.beginPath(); ctx.ellipse(x + envW * (((k * 5) % 12) / 12 - .46), water - 30 + 32 * t * t, 1.2, 2.4, 0, 0, 7); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-  }
+  water_(now, dt);
 
   // снег
   if (!calm) {
@@ -529,6 +572,70 @@ function draw(now = 0) {
     ctx.globalAlpha = 1;
     requestAnimationFrame(draw);
   }
+}
+// вода вокруг письма: волны идут, только пока конверт касается поверхности
+function water_(now, dt) {
+  const x = W / 2, y0 = water + 4;
+  const env = $('mail').hidden ? null : $('env').getBoundingClientRect();
+  if (env && env.top < water) {
+    // отражение
+    const seen = Math.min(env.height, water - env.top), gap = Math.max(0, water - env.bottom);
+    const deep = Math.min(seen * .42, H - water);
+    const top = water + 3 + gap * .3, soft = ctx.createLinearGradient(0, top, 0, top + deep + 1);
+    soft.addColorStop(0, 'rgba(219,169,166,.26)'); soft.addColorStop(1, 'rgba(219,169,166,0)');
+    ctx.fillStyle = soft;
+    ctx.beginPath(); ctx.moveTo(x - envW / 2 + 4, top);
+    const edge = k => calm ? 0 : Math.sin(now / 420 + k * .24) * (1 + k * .06);
+    for (let k = 0; k <= deep; k += 3) ctx.lineTo(x - envW / 2 + 4 + k * .16 + edge(k), top + k);
+    for (let k = Math.floor(deep / 3) * 3; k >= 0; k -= 3) ctx.lineTo(x + envW / 2 - 4 - k * .16 + edge(k), top + k);
+    ctx.fill();
+    for (let k = 4; k < deep; k += 9) {
+      const len = envW * (.34 + .3 * Math.abs(Math.sin(k * 1.7)));
+      ctx.fillStyle = `rgba(245,214,204,${.2 * (1 - k / deep)})`;
+      ctx.fillRect(x - len / 2 + Math.sin(k * 2.3) * envW * .14 + edge(k) * 2, top + k, len, 1.3);
+    }
+    const touching = env.bottom > water + 1;
+    under = touching;
+    if (calm) { if (!waves.length) for (const t of [.1, .4, .7]) waves.push({ x, r: envW / 2, grow: envW * .45, power: 1, t }); }
+    else if (touching) {
+      if (now > nextWave) { waves.push({ x, r: envW * .5, grow: envW * .5, power: 1, t: 0 }); nextWave = now + 300; }
+      // брызги по краям
+      for (const side of [-1, 1]) if (Math.random() < dt * 9)
+        drops.push({ x: x + side * envW * (.2 + Math.random() * .31), y: water, vx: side * (8 + Math.random() * 34), vy: -50 - Math.random() * 85, size: .8 + Math.random() * 1.2 });
+      wet = 2.8;
+      ctx.fillStyle = 'rgba(255,244,228,.55)';
+      ctx.fillRect(x - envW / 2 - 3, water, envW + 6, 1.8);
+    } else {
+      wet = Math.max(0, wet - dt);
+      if (now > nextWave) { waves.push({ x, r: envW * .32, grow: envW * .42, power: .42, t: 0 }); nextWave = now + 1500; }
+      if (Math.random() < dt * 9 * wet)
+        drops.push({ x: x + (Math.random() - .5) * envW * .94, y: env.bottom, vx: 0, vy: 0, size: 1 + Math.random() * .7 });
+    }
+  } else if (calm) waves = [];
+  else if (under) {   // только что скрылось под водой: волны расходятся следом
+    for (const late of [0, .13, .27]) waves.push({ x, r: envW * .42, grow: envW * .62, power: 1, t: -late });
+    under = false;
+  }
+
+  waves = waves.filter(w => w.t < 1);
+  for (const w of waves) {
+    if (!calm) w.t += dt / (w.r < 9 ? .8 : 3.4);
+    if (w.t < 0) continue;
+    const R = w.r + w.grow * (1 - (1 - w.t) ** 1.7), a = w.power * (1 - w.t) ** 1.15 * Math.min(1, w.t * 9 + .1);
+    ctx.lineWidth = .7 + 1.3 * (1 - w.t);
+    ctx.strokeStyle = `rgba(255,236,214,${.72 * a})`;
+    ctx.beginPath(); ctx.ellipse(w.x, y0, R, R * .115, 0, 0, 7); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(238,234,250,.85)';
+  drops = drops.filter(d => {
+    d.vy += 300 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.vy > 0 && d.y > water + 2) {
+      if (waves.length < 40) waves.push({ x: d.x, r: 1.5, grow: 13, power: .7, t: 0 });
+      return false;
+    }
+    ctx.beginPath(); ctx.ellipse(d.x, d.y, d.size, d.size * (1 + Math.min(1.2, Math.abs(d.vy) / 70)), 0, 0, 7); ctx.fill();
+    return true;
+  });
 }
 addEventListener('resize', () => { layout(); if (calm) draw(); });
 layout();
