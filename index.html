@@ -85,6 +85,7 @@
     transition: transform 2.8s cubic-bezier(.22,.7,.25,1);
   }
   .env.up { transform: none; }
+  .env.back-up { transition-duration: 1.9s; }
   .env.sink { transform: translateY(calc(var(--eh) + 60px)); transition: transform 1.7s cubic-bezier(.55,0,.75,.4); }
   .env svg { position: absolute; left: 0; width: 100%; display: block; overflow: visible; }
   .back { top: 0; height: 100%; z-index: 0; }
@@ -123,9 +124,15 @@
     top: calc(var(--ph) - .5px); z-index: 1; visibility: hidden;
     border-radius: 0 0 6px 6px; background: linear-gradient(#f6eadc, #fdf6ec 22%);
     transform-origin: 50% 0; transform: rotateX(-180deg);
-    transition: transform 1.5s cubic-bezier(.35,.1,.25,1);
+    transition: transform 1.2s cubic-bezier(.45,0,.35,1), visibility 0s 1.2s;
   }
-  .unfold .low { visibility: visible; transform: none; }
+  .unfold .low { visibility: visible; transform: none; transition: transform 1.5s cubic-bezier(.35,.1,.25,1), visibility 0s; }
+  .shut {
+    position: absolute; right: 14px; bottom: 12px; min-height: 44px; padding: 0 18px;
+    border: 0; border-radius: 22px; background: #f0d9cb; color: #1b2550;
+    font: 500 17px/1 Alegreya, Georgia, serif; cursor: pointer;
+  }
+  .shut:active { transform: scale(.98); }
   .letter h2 { font-size: 31px; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
   .letter p { font-size: 20px; line-height: 1.38; }
   .letter .low p:first-child { margin-top: 0; }
@@ -134,6 +141,7 @@
     left: calc((100vw - var(--ew)) / 2); width: var(--ew);
     top: calc(var(--water) - 30px - var(--eh) * 1.6); height: calc(var(--eh) * 1.6 + 60px);
   }
+  .shut:focus-visible { outline: 2px solid #1b2550; outline-offset: 2px; }
   .tap:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; border-radius: 12px; }
   .ask {
     position: fixed; left: 0; right: 0; top: calc(var(--water) + 20px);
@@ -142,7 +150,7 @@
   }
   .ask.away { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
-    .env, .env.sink, .flap, .letter, .letter.free, .low { transition: none; }
+    .env, .env.sink, .flap, .letter, .letter.free, .low, .unfold .low { transition: none; }
     .letter.peek.ready { animation: none; }
   }
 
@@ -174,7 +182,7 @@
       <svg class="back" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="224" rx="7" fill="#82596f"/></svg>
       <article class="letter" id="letter" tabindex="-1">
         <div class="half top"><h2>С Новым годом!</h2><p>Будь собой и никогда не сдавайся. Пусть сбудется всё, о чём ты мечтаешь.</p></div>
-        <div class="half low"><p>Живи счастливо и спокойно, береги себя.</p><p>Даня</p></div>
+        <div class="half low"><p>Живи счастливо и спокойно, береги себя.</p><p>Даня</p><button class="shut" id="shut" type="button">Закрыть</button></div>
       </article>
       <svg class="pocket" viewBox="0 0 340 224" preserveAspectRatio="none" aria-hidden="true">
         <clipPath id="round"><path d="M0 0H340V217Q340 224 333 224H7Q0 224 0 217Z"/></clipPath><g clip-path="url(#round)">
@@ -252,6 +260,8 @@ function open(i) {
 const wait = ms => new Promise(ok => setTimeout(ok, calm ? 0 : ms));
 let mail = 0, mailAt = -1;     // номер показа письма и время, когда оно пошло из воды
 
+const LIFTED = 'translateY(calc(var(--ph) * var(--s) * -1 - 14px)) scale(var(--s))';   // письмо над конвертом
+
 async function raise() {
   const me = ++mail;
   $('words').classList.add('away');
@@ -278,8 +288,8 @@ async function unfold() {
   $('ask').classList.add('away');
   // сначала вынуть письмо из конверта целиком
   letter.classList.remove('ready');
-  letter.style.transition = 'transform .75s cubic-bezier(.35,0,.3,1)';
-  letter.style.transform = 'translateY(calc(var(--ph) * var(--s) * -1 - 14px)) scale(var(--s))';
+  letter.style.transition = calm ? 'none' : 'transform .75s cubic-bezier(.35,0,.3,1)';
+  letter.style.transform = LIFTED;
   await wait(760); if (me !== mail) return;
   // потом перенести поверх воды с того же места и развернуть
   const from = letter.getBoundingClientRect();
@@ -296,6 +306,37 @@ async function unfold() {
   letter.classList.add('unfold');
   letter.focus({ preventScroll: true });
 }
+// всё в обратном порядке: сложить, убрать в конверт, закрыть клапан, под воду
+async function fold() {
+  const me = ++mail, letter = $('letter'), env = $('env');
+  const glide = v => letter.style.transition = calm ? 'none' : `transform ${v}`;
+  letter.classList.remove('unfold');
+  env.className = 'env up open back-up';
+  mailAt = performance.now();
+  await wait(1900); if (me !== mail) return;
+
+  const home = env.getBoundingClientRect(), now = letter.getBoundingClientRect();
+  const k = (envW - 26) / now.width;
+  glide('1.1s cubic-bezier(.45,0,.25,1)');
+  letter.style.transform = `translate(${home.left + 13 - now.left}px, ${home.top - 4 - now.height * k - now.top}px) scale(${k})`;
+  await wait(1130); if (me !== mail) return;
+
+  env.insertBefore(letter, env.querySelector('.pocket'));
+  letter.className = 'letter';
+  letter.style.transition = 'none'; letter.style.transform = LIFTED;
+  letter.offsetWidth;
+  glide('1s cubic-bezier(.45,0,.3,1)'); letter.style.transform = 'scale(var(--s))';
+  await wait(1000); if (me !== mail) return;
+
+  env.classList.remove('open');
+  await wait(1450); if (me !== mail) return;
+  env.className = 'env sink';
+  await wait(1700); if (me !== mail) return;
+  putAway();
+  $('words').offsetWidth;
+  $('words').classList.remove('away');
+  $('next').focus({ preventScroll: true });
+}
 function putAway() {
   if ($('mail').hidden && !$('words').hidden) { mail++; return; }
   mail++; mailAt = -1;
@@ -309,6 +350,7 @@ function putAway() {
 }
 $('next').onclick = raise;
 $('tap').onclick = unfold;
+$('shut').onclick = fold;
 
 // одинаковая "случайность" при каждом открытии
 function random(seed) {
